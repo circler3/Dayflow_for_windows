@@ -97,6 +97,7 @@ class DayflowApp:
                 fps=self.config.recording.fps,
                 display_id=2,
                 on_chunk_complete=self._on_chunk_saved,
+                is_idle=self._is_system_idle if self.config.recording.ignore_idle else None,
             )
 
             # Initialize power manager
@@ -190,6 +191,15 @@ class DayflowApp:
         """Handle session unlock."""
         if self.recorder:
             self.recorder.resume()
+
+    def _is_system_idle(self) -> bool:
+        """Check if system is idle using Windows API threshold from config."""
+        try:
+            from .utils.idle import make_is_idle_checker
+            threshold = self.config.recording.idle_threshold_seconds
+            return make_is_idle_checker(threshold)()
+        except Exception:
+            return False
 
     def _periodic_cleanup(self) -> None:
         """Periodic cleanup task."""

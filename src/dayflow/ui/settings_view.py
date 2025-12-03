@@ -203,6 +203,16 @@ class SettingsView(QWidget):
         self.retention_spin.setSuffix(" 天")
         form.addRow("保留录制:", self.retention_spin)
 
+        # Ignore idle toggle
+        self.ignore_idle_check = QCheckBox("闲置时不记录")
+        form.addRow("", self.ignore_idle_check)
+
+        # Idle threshold
+        self.idle_threshold_spin = QSpinBox()
+        self.idle_threshold_spin.setRange(30, 3600)
+        self.idle_threshold_spin.setSuffix(" 秒")
+        form.addRow("闲置阈值:", self.idle_threshold_spin)
+
         return group
 
     def _create_privacy_settings_group(self) -> QGroupBox:
@@ -272,6 +282,10 @@ class SettingsView(QWidget):
 
             self.retention_spin.setValue(self.config.recording.retention_days)
 
+            # Idle settings
+            self.ignore_idle_check.setChecked(getattr(self.config.recording, "ignore_idle", True))
+            self.idle_threshold_spin.setValue(getattr(self.config.recording, "idle_threshold_seconds", 300))
+
         except Exception as e:
             logger.error(f"Error loading settings: {e}")
 
@@ -315,6 +329,8 @@ class SettingsView(QWidget):
             quality = quality_map.get(quality_text, "medium")
             self.config.set("recording.video_quality", quality)
             self.config.set("recording.retention_days", self.retention_spin.value())
+            self.config.set("recording.ignore_idle", self.ignore_idle_check.isChecked())
+            self.config.set("recording.idle_threshold_seconds", self.idle_threshold_spin.value())
 
             QMessageBox.information(self, "成功", "设置保存成功！")
             logger.info("Settings saved")

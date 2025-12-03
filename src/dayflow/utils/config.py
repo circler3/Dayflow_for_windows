@@ -15,6 +15,8 @@ class RecordingConfig:
     retention_days: int = 3
     video_quality: str = "medium"  # low, medium, high
     excluded_apps: list[str] = None
+    ignore_idle: bool = True
+    idle_threshold_seconds: int = 300
 
     def __post_init__(self):
         if self.excluded_apps is None:
@@ -33,6 +35,7 @@ class AnalysisConfig:
     auto_categorize: bool = True
     auto_daily_summary: bool = True  # Enable automatic daily summary
     daily_summary_time: str = "22:00"  # Time to generate daily summary (HH:MM)
+    llm_timeout_seconds: int = 120
 
 
 @dataclass

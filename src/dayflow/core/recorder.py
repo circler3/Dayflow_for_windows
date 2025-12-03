@@ -26,6 +26,7 @@ class ScreenRecorder:
         fps: float = 0.2,
         display_id: int = 1,
         on_chunk_complete: Optional[Callable[[Path, datetime, datetime], None]] = None,
+        is_idle: Optional[Callable[[], bool]] = None,
     ):
         """
         Initialize screen recorder.
@@ -42,6 +43,7 @@ class ScreenRecorder:
         self.fps = fps
         self.display_id = display_id
         self.on_chunk_complete = on_chunk_complete
+        self.is_idle = is_idle
 
         self.is_recording = False
         self.is_paused = False
@@ -129,7 +131,11 @@ class ScreenRecorder:
                         if elapsed >= self.chunk_duration:
                             # Save chunk
                             chunk_end_time = datetime.now()
-                            self._save_chunk(frames_buffer, chunk_start_time, chunk_end_time)
+                            # If idle, discard chunk
+                            if self.is_idle and self.is_idle():
+                                logger.info("Skipping chunk due to system idle")
+                            else:
+                                self._save_chunk(frames_buffer, chunk_start_time, chunk_end_time)
 
                             # Reset for next chunk
                             frames_buffer = []
@@ -147,7 +153,10 @@ class ScreenRecorder:
             # Save remaining frames if any
             if frames_buffer:
                 chunk_end_time = datetime.now()
-                self._save_chunk(frames_buffer, chunk_start_time, chunk_end_time)
+                if self.is_idle and self.is_idle():
+                    logger.info("Skipping remaining chunk due to system idle")
+                else:
+                    self._save_chunk(frames_buffer, chunk_start_time, chunk_end_time)
 
         finally:
             # Clean up mss object

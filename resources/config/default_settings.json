@@ -4,13 +4,16 @@
     "chunk_duration_seconds": 15,
     "retention_days": 3,
     "video_quality": "medium",
-    "excluded_apps": []
+    "excluded_apps": [],
+    "ignore_idle": true,
+    "idle_threshold_seconds": 300
   },
   "analysis": {
     "provider": "gemini",
     "analysis_interval_minutes": 15,
     "context_window_minutes": 60,
-    "auto_categorize": true
+    "auto_categorize": true,
+    "llm_timeout_seconds": 120
   },
   "ui": {
     "theme": "light",
