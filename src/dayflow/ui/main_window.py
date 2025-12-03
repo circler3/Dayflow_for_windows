@@ -18,6 +18,7 @@ from dayflow.utils.config import Config
 from dayflow.ui.timeline_view import TimelineView
 from dayflow.ui.dashboard_view_new import ModernDashboardView
 from dayflow.ui.journal_view import JournalView
+from dayflow.services.daily_summary_service import DailySummaryService
 from dayflow.ui.settings_view import SettingsView
 from dayflow.ui.theme import Theme
 
@@ -27,7 +28,7 @@ logger = logging.getLogger(__name__)
 class MainWindow(QMainWindow):
     """Main application window with sidebar navigation."""
 
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, daily_summary_service: DailySummaryService | None = None):
         """
         Initialize main window.
 
@@ -36,6 +37,7 @@ class MainWindow(QMainWindow):
         """
         super().__init__()
         self.config = config
+        self.daily_summary_service = daily_summary_service
         self.setup_ui()
 
     def setup_ui(self) -> None:
@@ -72,7 +74,7 @@ class MainWindow(QMainWindow):
         # Create views
         self.timeline_view = TimelineView(self.config)
         self.dashboard_view = ModernDashboardView(self.config)
-        self.journal_view = JournalView(self.config)
+        self.journal_view = JournalView(self.config, summary_service=self.daily_summary_service)
         self.settings_view = SettingsView(self.config)
 
         # Add views to stack

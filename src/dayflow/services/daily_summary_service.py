@@ -7,7 +7,7 @@ from typing import Optional
 from dayflow.models.database import get_session_direct
 from dayflow.models.timeline_activity import TimelineActivity
 from dayflow.models.daily_summary import DailySummary
-from dayflow.analysis.gemini_service import GeminiService
+from dayflow.analysis import create_llm_service
 from dayflow.utils.security import SecureStorage
 from dayflow.ui.theme import Theme
 
@@ -17,29 +17,34 @@ logger = logging.getLogger(__name__)
 class DailySummaryService:
     """Service for generating and managing daily summaries."""
 
-    def __init__(self, api_key: Optional[str] = None, model_name: str = "gemini-2.0-flash-lite"):
+    def __init__(self, provider: str = "gemini", api_key: Optional[str] = None, model_name: str = "gemini-2.0-flash-lite"):
         """
         Initialize daily summary service.
 
         Args:
+            provider: LLM provider name (gemini, ollama, ...)
             api_key: API key for LLM service (if None, will try to get from secure storage)
             model_name: LLM model to use for summary generation
         """
         self.model_name = model_name
+        self.provider = provider
         self.api_key = api_key or self._get_api_key()
         self.llm_service = None
 
-        if self.api_key:
-            try:
-                self.llm_service = GeminiService(api_key=self.api_key, model_name=self.model_name)
-                logger.info(f"Daily summary service initialized with model: {self.model_name}")
-            except Exception as e:
-                logger.error(f"Failed to initialize LLM service: {e}")
+        try:
+            # Create provider-specific LLM service (may return None if not configured)
+            self.llm_service = create_llm_service(provider=self.provider, api_key=self.api_key, model_name=self.model_name)
+            if self.llm_service:
+                logger.info(f"Daily summary service initialized with provider={self.provider} model={self.model_name}")
+            else:
+                logger.warning(f"LLM service not initialized for provider={self.provider}")
+        except Exception as e:
+            logger.error(f"Failed to initialize LLM service: {e}")
 
     def _get_api_key(self) -> Optional[str]:
         """Get API key from secure storage."""
         try:
-            return SecureStorage.get_api_key("gemini")
+            return SecureStorage.get_api_key(self.provider)
         except Exception as e:
             logger.error(f"Failed to get API key: {e}")
             return None
@@ -262,8 +267,9 @@ class DailySummaryService:
 """
 
         try:
-            response = self.llm_service.model.generate_content(prompt)
-            return response.text
+            # Use provider-agnostic generate_text method
+            ai_text = self.llm_service.generate_text(prompt)
+            return ai_text
         except Exception as e:
             logger.error(f"Error calling LLM for summary: {e}", exc_info=True)
             return f"生成总结时出错：{str(e)}"

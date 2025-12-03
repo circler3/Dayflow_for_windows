@@ -162,6 +162,7 @@ class SettingsView(QWidget):
         self.interval_spin.setSuffix(" 分钟")
         form.addRow("分析间隔:", self.interval_spin)
 
+
         # Auto daily summary
         self.auto_summary_check = QCheckBox("启用自动每日总结")
         form.addRow("", self.auto_summary_check)
@@ -256,6 +257,7 @@ class SettingsView(QWidget):
 
             self.interval_spin.setValue(self.config.analysis.analysis_interval_minutes)
 
+
             # Daily summary settings
             auto_summary = getattr(self.config.analysis, "auto_daily_summary", True)
             self.auto_summary_check.setChecked(auto_summary)
@@ -295,6 +297,7 @@ class SettingsView(QWidget):
             self.config.set(
                 "analysis.analysis_interval_minutes", self.interval_spin.value()
             )
+
 
             # Save daily summary settings
             self.config.set("analysis.auto_daily_summary", self.auto_summary_check.isChecked())
@@ -352,9 +355,13 @@ class SettingsView(QWidget):
                 "llama3.2-vision",
                 "llava",
                 "bakllava",
+                "gemma3:4b",
+                "qwen3-vl:8b",
             ])
             self.daily_summary_model_combo.addItems([
                 "llama3.2",
                 "llama3.2-vision",
                 "llava",
+                "gemma3:4b",
+                "qwen3-vl:8b",
             ])

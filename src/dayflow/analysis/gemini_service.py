@@ -307,3 +307,12 @@ class GeminiService(LLMService):
         except Exception as e:
             logger.error(f"Gemini connection test failed: {e}")
             return False
+
+    def generate_text(self, prompt: str, timeout: int = 30) -> str:
+        """Generate text using Gemini model."""
+        try:
+            response = self.model.generate_content(prompt)
+            return response.text
+        except Exception as e:
+            logger.error(f"Gemini generate_text failed: {e}")
+            raise

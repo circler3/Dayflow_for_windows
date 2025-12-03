@@ -98,6 +98,20 @@ class LLMService(ABC):
         """
         pass
 
+    @abstractmethod
+    def generate_text(self, prompt: str, timeout: int = 30) -> str:
+        """
+        Generate text content from the model for a given prompt.
+
+        Args:
+            prompt: Prompt text
+            timeout: Request timeout in seconds
+
+        Returns:
+            Generated text
+        """
+        pass
+
     def get_analysis_prompt(self, is_video: bool = True) -> str:
         """
         Get the analysis prompt template.

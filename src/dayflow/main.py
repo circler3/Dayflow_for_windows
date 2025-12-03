@@ -17,7 +17,7 @@ from dayflow.core.recorder import ScreenRecorder
 from dayflow.core.storage import StorageManager
 from dayflow.core.power_manager import PowerManager
 from dayflow.core.video_processor import VideoProcessor
-from dayflow.analysis.gemini_service import GeminiService
+from dayflow.analysis import create_llm_service
 from dayflow.analysis.analysis_manager import AnalysisManager
 from dayflow.services.daily_summary_manager import DailySummaryManager
 from dayflow.models.database import init_db
@@ -62,14 +62,16 @@ class DayflowApp:
                 retention_days=self.config.recording.retention_days,
             )
 
-            # Initialize AI service (if API key available)
-            api_key = SecureStorage.get_api_key(self.config.analysis.provider)
-            if api_key:
-                llm_service = GeminiService(
-                    api_key=api_key,
-                    model_name=self.config.analysis.model_name
-                )
+            # Initialize AI service (if configured)
+            provider = getattr(self.config.analysis, "provider", "gemini")
+            api_key = SecureStorage.get_api_key(provider)
+            llm_service = create_llm_service(
+                provider=provider,
+                api_key=api_key,
+                model_name=self.config.analysis.model_name,
+            )
 
+            if llm_service:
                 # Initialize analysis manager
                 self.analysis_manager = AnalysisManager(
                     llm_service=llm_service,
@@ -79,9 +81,9 @@ class DayflowApp:
                 logger.info("Analysis manager initialized")
             else:
                 logger.warning(
-                    f"No API key found for {self.config.analysis.provider}. "
-                    "Please configure in Settings."
+                    f"No LLM service available for provider '{provider}'. Please check configuration."
                 )
+            # previously there was a branch warning about missing API key; handled above
 
             # Initialize daily summary manager
             self.daily_summary_manager = DailySummaryManager(self.config)
@@ -93,6 +95,7 @@ class DayflowApp:
                 output_dir=chunks_dir,
                 chunk_duration=self.config.recording.chunk_duration_seconds,
                 fps=self.config.recording.fps,
+                display_id=2,
                 on_chunk_complete=self._on_chunk_saved,
             )
 
@@ -123,7 +126,7 @@ class DayflowApp:
                 self.recorder.start()
                 logger.info("Screen recording started")
 
-            # Start analysis
+            # Start analysis (do not run immediately on startup)
             if self.analysis_manager:
                 self.analysis_manager.start(run_immediately=False)
                 logger.info("Analysis manager started")
@@ -239,8 +242,15 @@ def main() -> int:
             )
             return 1
 
-        # Create main window
-        main_window = MainWindow(config)
+        # Create main window and pass the summary service to preserve configured provider/LLM
+        summary_service = None
+        try:
+            if dayflow.daily_summary_manager:
+                summary_service = dayflow.daily_summary_manager.summary_service
+        except Exception:
+            pass
+
+        main_window = MainWindow(config, daily_summary_service=summary_service)
 
         # Create system tray
         tray_icon = SystemTrayIcon()

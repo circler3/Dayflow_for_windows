@@ -18,6 +18,7 @@ from PyQt6.QtCore import Qt
 from dayflow.utils.config import Config
 from dayflow.ui.widgets.date_navigator import DateNavigator
 from dayflow.services.daily_summary_service import DailySummaryService
+from dayflow.utils.security import SecureStorage
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 class JournalView(QWidget):
     """Daily summary view with AI-generated summary and user notes."""
 
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, summary_service: DailySummaryService | None = None):
         """
         Initialize journal view.
 
@@ -35,7 +36,14 @@ class JournalView(QWidget):
         super().__init__()
         self.config = config
         self.current_date = datetime.now()
-        self.summary_service = DailySummaryService()
+        # Use injected summary service if provided; otherwise construct from config
+        if summary_service is not None:
+            self.summary_service = summary_service
+        else:
+            provider = getattr(self.config.analysis, "provider", "gemini")
+            api_key = SecureStorage.get_api_key(provider)
+            model_name = getattr(self.config.analysis, "daily_summary_model_name", "gemini-2.0-flash-lite")
+            self.summary_service = DailySummaryService(provider=provider, api_key=api_key, model_name=model_name)
         self.setup_ui()
         self.load_entry(self.current_date)
 

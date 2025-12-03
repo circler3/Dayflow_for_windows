@@ -7,6 +7,7 @@ from apscheduler.triggers.cron import CronTrigger
 
 from dayflow.utils.config import Config
 from dayflow.services.daily_summary_service import DailySummaryService
+from dayflow.utils.security import SecureStorage
 
 logger = logging.getLogger(__name__)
 
@@ -23,10 +24,11 @@ class DailySummaryManager:
         """
         self.config = config
         self.scheduler = BackgroundScheduler()
-
-        # Get model name from config
+        # Get provider and model name from config
+        provider = getattr(self.config.analysis, "provider", "gemini")
         model_name = getattr(self.config.analysis, "daily_summary_model_name", "gemini-2.0-flash-lite")
-        self.summary_service = DailySummaryService(model_name=model_name)
+        api_key = SecureStorage.get_api_key(provider)
+        self.summary_service = DailySummaryService(provider=provider, api_key=api_key, model_name=model_name)
         self.is_running = False
 
     def start(self) -> None:
